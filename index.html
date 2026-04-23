@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Via's Money Tracker 🌿</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --soft-green: #e8f5e9;
+            --mint: #a5d6a7;
+            --sage: #81c784;
+            --dark-green: #2e7d32;
+            --accent: #f9fbe7;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--soft-green);
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 30px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            color: var(--dark-green);
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, var(--mint), var(--sage));
+            padding: 20px;
+            border-radius: 20px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: var(--accent);
+            padding: 10px;
+            border-radius: 15px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 12px;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        button {
+            background-color: var(--dark-green);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .history {
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9rem;
+        }
+
+        .tips-section {
+            margin-top: 30px;
+            background: #fff9c4;
+            padding: 15px;
+            border-radius: 20px;
+            border-left: 5px solid #fbc02d;
+        }
+
+        .tips-section h3 { margin-top: 0; font-size: 1rem; color: #7f6000; }
+        .tips-section p { font-size: 0.85rem; margin-bottom: 5px; }
+
+        .type-pemasukan { color: #2e7d32; font-weight: bold; }
+        .type-pengeluaran { color: #d32f2f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Via’s Money Tracker ✨</h1>
+        <p style="font-size: 0.8rem; opacity: 0.7;">Keep it green, keep it clean!</p>
+    </header>
+
+    <div class="balance-card">
+        <p style="margin: 0; font-size: 0.9rem;">Total Saldo Kamu</p>
+        <h2 id="total-balance">Rp 0</h2>
+    </div>
+
+    <div class="stats">
+        <div class="stat-box">
+            <span>Pemasukan</span>
+            <div id="total-income" class="type-pemasukan">Rp 0</div>
+        </div>
+        <div class="stat-box">
+            <span>Pengeluaran</span>
+            <div id="total-expense" class="type-pengeluaran">Rp 0</div>
+        </div>
+    </div>
+
+    <input type="text" id="desc" placeholder="Buat apa nih? (ex: Kopi)">
+    <input type="number" id="amount" placeholder="Nominal (Rp)">
+    <select id="type">
+        <option value="income">Pemasukan 💰</option>
+        <option value="expense">Pengeluaran 💸</option>
+    </select>
+    <button onclick="addTransaction()">Tambah Transaksi</button>
+
+    <h3>Riwayat 📜</h3>
+    <div class="history" id="history-list">
+        </div>
+
+    <div class="tips-section">
+        <h3>Tips Hemat Ala Via 🌿</h3>
+        <p>• <b>Aturan 50/30/20:</b> 50% Kebutuhan, 30% Keinginan, 20% Tabungan.</p>
+        <p>• <b>Catat Hal Kecil:</b> Parkir atau jajan seribuan tetap harus dicatat ya!</p>
+        <p>• <b>Pending 24 Jam:</b> Kalau mau beli barang mahal, tunggu 24 jam sebelum bayar.</p>
+    </div>
+</div>
+
+<script>
+    let transactions = [];
+    let balance = 0;
+    let income = 0;
+    let expense = 0;
+
+    function formatRupiah(number) {
+        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(number);
+    }
+
+    function updateUI() {
+        document.getElementById('total-balance').innerText = formatRupiah(balance);
+        document.getElementById('total-income').innerText = formatRupiah(income);
+        document.getElementById('total-expense').innerText = formatRupiah(expense);
+        
+        const list = document.getElementById('history-list');
+        list.innerHTML = '';
+        
+        transactions.forEach(t => {
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `
+                <span>${t.desc}</span>
+                <span class="${t.type === 'income' ? 'type-pemasukan' : 'type-pengeluaran'}">
+                    ${t.type === 'income' ? '+' : '-'} ${formatRupiah(t.amount)}
+                </span>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    function addTransaction() {
+        const desc = document.getElementById('desc').value;
+        const amount = parseFloat(document.getElementById('amount').value);
+        const type = document.getElementById('type').value;
+
+        if (desc === '' || isNaN(amount)) {
+            alert('Isi dulu datanya yang bener ya Via! 😊');
+            return;
+        }
+
+        const transaction = { desc, amount, type };
+        transactions.unshift(transaction);
+
+        if (type === 'income') {
+            balance += amount;
+            income += amount;
+        } else {
+            balance -= amount;
+            expense += amount;
+        }
+
+        updateUI();
+        
+        // Reset input
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
+    }
+</script>
+
+</body>
+</html>
